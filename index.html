@@ -329,6 +329,13 @@
     const LS_DURATION = "jsn_duration_v2";
     const LS_SCORES = "jsn_scores_v2";
 
+    function safeGetLS(key) {
+      try { return window.localStorage.getItem(key); } catch { return null; }
+    }
+    function safeSetLS(key, val) {
+      try { window.localStorage.setItem(key, val); } catch {}
+    }
+
     const DEFAULT_ANIMALS = [
       {
         id: 1, name: "Orangutan", region: "Kalimantan", emoji: "🦧",
@@ -417,7 +424,7 @@
 
     function loadAnimals() {
       try {
-        const saved = JSON.parse(localStorage.getItem(LS_ANIMALS));
+        const saved = JSON.parse(safeGetLS(LS_ANIMALS));
         if (Array.isArray(saved) && saved.length === DEFAULT_ANIMALS.length) return saved;
       } catch {}
       return JSON.parse(JSON.stringify(DEFAULT_ANIMALS));
@@ -425,14 +432,14 @@
 
     function loadQuestions() {
       try {
-        const saved = JSON.parse(localStorage.getItem(LS_QUESTIONS));
+        const saved = JSON.parse(safeGetLS(LS_QUESTIONS));
         if (Array.isArray(saved) && saved.length > 0) return saved;
       } catch {}
       return JSON.parse(JSON.stringify(DEFAULT_QUESTIONS));
     }
 
     function loadDuration() {
-      const v = parseInt(localStorage.getItem(LS_DURATION), 10);
+      const v = parseInt(safeGetLS(LS_DURATION), 10);
       return Number.isFinite(v) && v >= 30 ? v : 180;
     }
 
@@ -1081,9 +1088,9 @@
     async function saveScore(entry) {
       const status = document.getElementById("saveStatus");
       try {
-        const local = JSON.parse(localStorage.getItem(LS_SCORES) || "[]");
+        const local = JSON.parse(safeGetLS(LS_SCORES) || "[]");
         local.push(entry);
-        localStorage.setItem(LS_SCORES, JSON.stringify(local));
+        safeSetLS(LS_SCORES, JSON.stringify(local));
       } catch {}
       try {
         await fetch(FIREBASE_DB_URL, {
@@ -1107,7 +1114,7 @@
         if (data && typeof data === "object") entries = Object.values(data);
       } catch {}
       if (!entries.length) {
-        try { entries = JSON.parse(localStorage.getItem(LS_SCORES) || "[]"); } catch {}
+        try { entries = JSON.parse(safeGetLS(LS_SCORES) || "[]"); } catch {}
       }
       if (filter !== "ALL") entries = entries.filter(e => e.kelas === filter);
       entries.sort((a, b) => (b.score || 0) - (a.score || 0));
@@ -1365,9 +1372,7 @@
         box.querySelectorAll(".t-fact").forEach(el => {
           animalsData[Number(el.dataset.idx)].fact = el.value.trim();
         });
-        try {
-          localStorage.setItem(LS_ANIMALS, JSON.stringify(animalsData));
-        } catch {}
+        safeSetLS(LS_ANIMALS, JSON.stringify(animalsData));
         renderSideCollection();
         document.getElementById("teacherModal").classList.add("hidden");
       };
@@ -1412,7 +1417,7 @@
         document.querySelectorAll(".t-q-answer").forEach(el => {
           questionsData[Number(el.dataset.qidx)].answer = Number(el.value);
         });
-        localStorage.setItem(LS_QUESTIONS, JSON.stringify(questionsData));
+        safeSetLS(LS_QUESTIONS, JSON.stringify(questionsData));
         document.getElementById("teacherModal").classList.add("hidden");
       };
     }
@@ -1421,8 +1426,16 @@
       const v = parseInt(document.getElementById("settingDuration").value, 10);
       if (Number.isFinite(v) && v >= 30) {
         gameDuration = v;
-        localStorage.setItem(LS_DURATION, String(v));
+        safeSetLS(LS_DURATION, String(v));
         const msg = document.getElementById("teacherSaveMsg");
+        msg.classList.remove("hidden");
+        setTimeout(() => msg.classList.add("hidden"), 1500);
+      }
+    };
+
+    document.getElementById("resetLocalRankBtn").onclick = () => {
+      try { localStorage.removeItem(LS_SCORES); } catch {}
+      const msg = document.getElementById("teacherSaveMsg");
         msg.classList.remove("hidden");
         setTimeout(() => msg.classList.add("hidden"), 1500);
       }
